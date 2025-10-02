@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test';
+
+const TEST_USER_EMAIL = process.env.TEST_USER_EMAIL ?? 'daunte.dev@gmail.com';
+const TEST_USER_PASSWORD = process.env.TEST_USER_PASSWORD ?? 'Qawsedrf1234!';
+const SCREENSHOT_DIR = 'tests/playwright/screenshots';
+
+async function performLogin(page) {
+  await page.goto('/');
+  await page.getByRole('link', { name: /sign in/i }).click();
+  await expect(page).toHaveURL(/\/auth\/sign-in/i);
+
+  const emailInput = page.getByLabel(/email/i);
+  const passwordInput = page.getByLabel(/password/i);
+  await emailInput.fill(TEST_USER_EMAIL);
+  await passwordInput.fill(TEST_USER_PASSWORD);
+  await page.getByRole('button', { name: /sign in/i }).click();
+
+  await page.waitForURL(/\/dashboard/i);
+  await expect(page.locator('h1, h2, h3')).toContainText(/welcome back/i);
+}

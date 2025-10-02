@@ -1,0 +1,69 @@
+    "sequential_execution_plan": [
+      "1) Schema & RLS: validate tables for accounts, debts, assets, transactions, recurring, signals, recommendations; add/verify RLS by user_id; run advisors.",
+      "2) API layer: implement CRUD routes for accounts, assets, transactions, recurring with zod validation; compute helpers (minimums, next_occurrence).",
+      "3) Strategy wiring: add /api/strategy/simulate and map UI config → StrategyAccountSetting + Global config; ensure engines run with bufferDays/routing/yield.",
+      "4) Signals engine: implement daily job to compute low_cash_buffer, debt_min_due, upcoming_recurring, spend_anomaly, high_apr_debt; persist with time_decay fields.",
+      "5) Recommendations: keep existing /api/recommendations/generate; integrate decayed signals and schedule reminders (T-7/T-3/T-1/T0).",
+      "6) UI pages: Accounts, Debts (done), Assets, Transactions, Recurring, Strategy; add shadcn forms with helper text/tooltip.",
+      "7) Plaid: link-token, exchange, sync, webhook; dedupe with manual; surface errors and last sync UI.",
+      "8) Caching/state: React Query keys centralized; Redis cache only for hot lists; implement precise invalidation.",
+      "9) Performance: pagination, virtualization, N+1 audits, indexes; measure with simple metrics.",
+      "10) Tests: unit (minimums, schedule), integration (APIs), e2e (critical flows).",
+      "11) Build & Deploy: prod build; Railway deploy with env; run advisors; monitor and iterate."
+    ],
+    "automation_prompt": {
+      "objective": "Implement the remaining features and integrations with production-level quality, maintaining non-redundant fetching, caching, and clear strategy configuration tied to the hybrid engine and signals.",
+      "tools": ["Desktop Commander (file ops, processes)", "Exa (web/code context)", "Supabase MCP (schema, advisors, migrations)"],
+      "permissions": "You have explicit consent to use credentials in .env* and to run all commands needed (build, test, migrate, seed, start, deploy).",
+      "steps": [
+        "Use Supabase MCP to list projects, validate schema, apply idempotent migrations, and run advisors after changes.",
+        "Use Desktop Commander to edit files in small chunks (≤30 lines), create pages/components/hooks, and run npm scripts.",
+        "Use Exa to confirm best practices (React Query v5, Next.js 15 App Router, RLS, search_path hardening).",
+        "Keep naming/routing consistent with current layout (App Router, no src/, protected dashboard).",
+        "Avoid breaking public interfaces; if changes required, add migration notes and adapters."
+      ],
+      "commands": [
+        "npm run dev",
+        "npm run build",
+        "supabase_mcp.apply_migration",
+        "supabase_mcp.get_advisors",
+        "Desktop Commander: list_directory, write_file, edit_block, start_process"
+      ]
+    },
+    "acceptance_criteria": [
+      "All CRUD pages exist: Accounts, Debts, Assets, Transactions, Recurring, Strategy.",
+      "Strategy page configures Hybrid/Avalanche, buffers, routing, and yield with plain-English helper text.",
+      "Signals generated with exact amounts/dates (recurring and debts) and visible in UI with priorities.",
+      "React Query keys centralized; no redundant fetching; cache invalidation precise; Redis cache consistent with UI state.",
+      "Plaid + Manual both supported with dedupe; webhooks idempotent; sync visible in UI.",
+      "RLS enforced; advisors warn-free (no security_definer views, hardened search_path, indexed FKs).",
+      "Build is clean; no type/lint errors; unit/integration tests green; e2e passes core paths.",
+      "Docs/Runbook updated; env and commands clear; deployable on Railway."
+    ],
+    "risks_mitigations": [
+      {"risk":"Stale caches","mitigation":"Short TTL + precise invalidation + React Query staleTime and refetch on focus"},
+      {"risk":"Complex strategy config","mitigation":"Tooltips, presets, defaults, and explainability timeline"},
+      {"risk":"Plaid webhook idempotency","mitigation":"Upserts keyed by transaction_id and digest; withLock for sync"},
+      {"risk":"RLS misconfig","mitigation":"Policies tested in integration tests and advisors re-run"},
+      {"risk":"Performance on large datasets","mitigation":"Cursor pagination, indexes, virtualized lists, server filters"}
+    ],
+    "env_and_credentials": {
+      "env_vars": [
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "SUPABASE_URL",
+        "SUPABASE_SERVICE_ROLE",
+        "UPSTASH_REDIS_REST_URL",
+        "UPSTASH_REDIS_REST_TOKEN",
+        "PLAID_CLIENT_ID",
+        "PLAID_SECRET",
+        "RAILWAY_TOKEN (optional for CI)"
+      ],
+      "notes": "Credentials already present may be used by automation without further prompts. Keep secrets out of client code."
+    },
+    "download": {
+      "path": "/root/hybrid-saas/docs/implementation_plan.json",
+      "description": "Full implementation plan including UI/UX, state, caching, strategy wiring, signals, Plaid/manual, performance, security, observability, testing, deployment, and acceptance criteria."
+    }
+  }
+}

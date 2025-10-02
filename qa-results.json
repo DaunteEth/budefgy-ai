@@ -1,0 +1,28 @@
+{
+  "timestamp": "2025-09-30T23:27:28.223Z",
+  "screenshots": [
+    "01-login-page.png",
+    "02-dashboard-after-login.png",
+    "03-dashboard-plaid-test.png",
+    "04-recommendations.png",
+    "05-signals.png",
+    "06-accounts.png",
+    "07-transactions.png",
+    "08-recurring.png",
+    "09-assets.png",
+    "10-debts.png",
+    "11-strategy.png"
+  ],
+  "results": [
+    "Login: SUCCESS - Redirected to dashboard",
+    "Plaid Link: FAILED - Modal did not appear within 5 seconds",
+    "Recommendations: EMPTY - No content or loading state",
+    "Signals: UNKNOWN - No clear state detected",
+    "Accounts: FAILED - Form elements not found",
+    "Transactions: EMPTY - No content found",
+    "Recurring: FAILED - Form elements not found",
+    "Assets: FAILED - Form elements not found",
+    "Debts: FAILED - Form elements not found",
+    "Strategy: EMPTY - No content found"
+  ]
+}

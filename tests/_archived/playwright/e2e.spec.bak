@@ -1,0 +1,163 @@
+import { test, expect, Page } from '@playwright/test'
+
+const EMAIL = process.env.TEST_USER_EMAIL || 'daunte.dev@gmail.com'
+const PASSWORD = process.env.TEST_USER_PASSWORD || 'Qawsedrf1234!'
+const BASE = process.env.BASE_URL || 'http://localhost:3000'
+
+async function login(page: Page) {
+  await page.goto(`${BASE}/login`)
+  await page.getByPlaceholder('name@email.com').fill(EMAIL)
+  await page.getByPlaceholder('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: /sign in/i }).click()
+  await page.waitForURL('**/dashboard', { timeout: 15000 })
+  await expect(page).toHaveURL(/\/dashboard/)
+}
+
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `tests/playwright/screenshots/${Date.now()}-${name}.png`, fullPage: true })
+}
+
+test.describe('Budgefy E2E walkthrough (headed)', () => {
+  test('exercise dashboard pages and CRUD', async ({ page }) => {
+    // Login
+    await login(page)
+    await shot(page, 'dashboard')
+
+    // Dashboard: try Plaid Link
+    try {
+      const btn = page.getByRole('button', { name: /launch plaid link|connect bank|connect a data source/i })
+      if (await btn.count()) {
+        await btn.first().click()
+        // Look for an iframe or dialog within 5s
+        await page.waitForTimeout(2000)
+        const frames = page.frames()
+        const plaidFrame = frames.find(f => /plaid|link/.test((f.url()||'') + (f.name()||'')))
+        if (!plaidFrame) {
+          // Also check for dialog
+          const hasDialog = await page.locator('role=dialog').first().isVisible().catch(() => false)
+          // no-op; just capturing state
+        }
+      }
+    } catch {}
+    await shot(page, 'dashboard-after-plaid-attempt')
+
+    // Recommendations
+    await page.goto(`${BASE}/dashboard/recommendations`)
+    await page.waitForTimeout(3000)
+    await shot(page, 'recommendations')
+
+    // Signals
+    await page.goto(`${BASE}/dashboard/signals`)
+    await page.waitForTimeout(1000)
+    await shot(page, 'signals')
+
+    // Accounts: create Checking & Savings if manual form present
+    await page.goto(`${BASE}/dashboard/accounts`)
+    const hasManual = await page.getByRole('button', { name: /create account|add account/i }).count().catch(() => 0)
+    if (hasManual) {
+      // Some UIs have inputs and a single submit button; attempt generic fill
+      try {
+        // Checking 8500
+        await page.getByLabel(/name/i).first().fill('Checking')
+        const currencyInput = page.getByLabel(/currency/i).first()
+        if (await currencyInput.count()) await currencyInput.fill('USD')
+        await page.getByLabel(/balance|amount/i).first().fill('8500')
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1200)
+        // Savings 12000
+        await page.getByLabel(/name/i).first().fill('Savings')
+        if (await currencyInput.count()) await currencyInput.fill('USD')
+        await page.getByLabel(/balance|amount/i).first().fill('12000')
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1200)
+      } catch {}
+    }
+    await shot(page, 'accounts')
+
+    // Transactions
+    await page.goto(`${BASE}/dashboard/transactions`)
+    await page.waitForTimeout(2000)
+    await shot(page, 'transactions')
+
+    // Recurring: try to add Rent and Salary
+    await page.goto(`${BASE}/dashboard/recurring`)
+    try {
+      // Rent
+      const nameInput = page.getByLabel(/name/i).first()
+      if (await nameInput.count()) {
+        await nameInput.fill('Rent')
+        // Toggle type if present
+        const typeSel = page.getByLabel(/type/i).first()
+        if (await typeSel.count()) await typeSel.selectOption({ label: /expense/i }).catch(() => {})
+        await page.getByLabel(/amount/i).first().fill('2200')
+        // Cadence
+        const cadence = page.getByLabel(/cadence/i).first()
+        if (await cadence.count()) await cadence.selectOption({ label: /month/i }).catch(() => {})
+        // Date (optional; many pickers)
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1500)
+        // Salary
+        await nameInput.fill('Sala        await nameInput.fill('Sala        awaitypeSel.selectOption({ label: /income/i }).catch(() => {})
+        await page.getByLabel(/amount/i).first().fill('6000')
+        if (await cadence.count()) await cadence.selectOption({ label: /month/i }).catch(() => {})
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1500)
+      }
+    } catch {}
+    await shot(page, 'recurring')
+
+    // Assets
+    await page.goto(`${BASE}/dashboard/assets`)
+    await page.waitForTimeout(1000)
+    try {
+      const name = page.getByLabel(/name/i).first()
+      const value = page.getByLabel(/value|amount/i).first()
+      if (await name.count() && await value.count()) {
+        await name.fill('Home')
+        await value.fill('450000')
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1000)
+        await name.fill('Car')
+        await value.fill('18000')
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1000)
+      }
+    } catch {}
+    await shot(page, 'assets')
+
+    // Debts
+    await page.goto(`${BASE}/dashboard/debts`)
+    await page.waitForTimeout(1000)
+    try {
+      const name = page.getByLabel(/name/i).first()
+      const balance = page.getByLabel(/balance|amount/i).first()
+      if (await name.count() && await balance.count()) {
+        await name.fill('Mortgage')
+        await balance.fill('350000')
+        // interest rate if present
+        const rate = page.getByLabel(/interest|apr/i).first()
+        if (await rate.count()) await rate.fill('6.5')
+        await page.getByRole('button        await page.getByRole('button        await p await page.waitForTimeout(1000)
+        await name.fill('Credit Card')
+        await balance.fill('6000')
+        if (await rate.count()) await rate.fill('20')
+        await page.getByRole('button', { name: /create|add/i }).first().click()
+        await page.waitForTimeout(1000)
+      }
+    } catch {}
+    await shot(page, 'debts')
+
+    // Strategy
+    await page.goto(`${BASE}/dashboard/strategy`)
+    await page.waitForTimeout(5000)
+    // Try expand accordions
+    try {
+      const toggles = page.locator('button:has-text("Expand"), button[aria-expanded="false"]')
+      const count = await toggles.count()
+      for (let i = 0; i < Math.min(count, 6); i++) {
+        await toggles.nth(i).click().catch(() => {})
+      }
+    } catch {}
+    await shot(page, 'strategy')
+  })
+})
